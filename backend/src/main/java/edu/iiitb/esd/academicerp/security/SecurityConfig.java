@@ -22,7 +22,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    private final CustomOAuth2UserService customOAuth2UserService;
+    private final CustomOidcUserService customOidcUserService;
 
     @Value("${app.frontend-url:http://localhost:5173}")
     private String frontendUrl;
@@ -46,13 +46,10 @@ public class SecurityConfig {
                 )
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
                 .oauth2Login(oauth -> oauth
-                        .userInfoEndpoint(userInfo -> userInfo.userService(customOAuth2UserService))
-                        .successHandler((request, response, authentication) -> {
-                            response.sendRedirect(frontendUrl + "/");
-                        })
-                        .failureHandler((request, response, exception) -> {
-                            response.sendRedirect(frontendUrl + "/login?error=oauth");
-                        })
+                        // Google uses OIDC (openid scope) — must use oidcUserService, not userService
+                        .userInfoEndpoint(userInfo -> userInfo.oidcUserService(customOidcUserService))
+                        .defaultSuccessUrl(frontendUrl + "/", true)
+                        .failureUrl(frontendUrl + "/login?error=oauth")
                 )
                 .logout(logout -> logout
                         .logoutUrl("/logout")

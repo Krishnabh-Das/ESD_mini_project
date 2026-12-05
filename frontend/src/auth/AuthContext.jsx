@@ -16,7 +16,8 @@ export function AuthProvider({ children }) {
       setUser(me)
     } catch (err) {
       setUser(null)
-      if (err.status !== 401) {
+      // Keep 401 silent (logged out). Surface anything else.
+      if (err.status && err.status !== 401) {
         setError(err.message)
       }
     } finally {

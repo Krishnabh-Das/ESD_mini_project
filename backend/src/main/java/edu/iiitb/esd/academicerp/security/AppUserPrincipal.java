@@ -8,10 +8,12 @@ import java.util.Map;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.security.oauth2.core.oidc.OidcIdToken;
+import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
 @Getter
-public class AppUserPrincipal implements OAuth2User, Serializable {
+public class AppUserPrincipal implements OidcUser, Serializable {
 
     private static final long serialVersionUID = 1L;
 
@@ -20,7 +22,7 @@ public class AppUserPrincipal implements OAuth2User, Serializable {
     private final String displayName;
     private final Role role;
     private final Long employeeId;
-    private final Map<String, Object> attributes;
+    private final OidcUser oidcUser;
 
     public AppUserPrincipal(
             Long userId,
@@ -28,13 +30,13 @@ public class AppUserPrincipal implements OAuth2User, Serializable {
             String displayName,
             Role role,
             Long employeeId,
-            Map<String, Object> attributes) {
+            OidcUser oidcUser) {
         this.userId = userId;
         this.email = email;
         this.displayName = displayName;
         this.role = role;
         this.employeeId = employeeId;
-        this.attributes = attributes;
+        this.oidcUser = oidcUser;
     }
 
     public boolean isAdmin() {
@@ -43,7 +45,7 @@ public class AppUserPrincipal implements OAuth2User, Serializable {
 
     @Override
     public Map<String, Object> getAttributes() {
-        return attributes;
+        return oidcUser.getAttributes();
     }
 
     @Override
@@ -54,5 +56,20 @@ public class AppUserPrincipal implements OAuth2User, Serializable {
     @Override
     public String getName() {
         return email;
+    }
+
+    @Override
+    public Map<String, Object> getClaims() {
+        return oidcUser.getClaims();
+    }
+
+    @Override
+    public OidcUserInfo getUserInfo() {
+        return oidcUser.getUserInfo();
+    }
+
+    @Override
+    public OidcIdToken getIdToken() {
+        return oidcUser.getIdToken();
     }
 }

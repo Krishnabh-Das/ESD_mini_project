@@ -9,20 +9,18 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
-import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
-import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 @Service
-@RequiredArgsConstructor
-public class CustomOAuth2UserService extends DefaultOAuth2UserService {
+public class CustomOidcUserService extends OidcUserService {
 
     private final AppUserRepository appUserRepository;
     private final EmployeeRepository employeeRepository;
@@ -30,12 +28,23 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
     @Value("${app.admin-emails:}")
     private String adminEmailsCsv;
 
+    public CustomOidcUserService(
+            AppUserRepository appUserRepository,
+            EmployeeRepository employeeRepository) {
+        this.appUserRepository = appUserRepository;
+        this.employeeRepository = employeeRepository;
+    }
+
     @Override
     @Transactional
-    public OAuth2User loadUser(OAuth2UserRequest userRequest) throws OAuth2AuthenticationException {
-        OAuth2User oauthUser = super.loadUser(userRequest);
+    public OidcUser loadUser(OidcUserRequest userRequest) throws OAuth2AuthenticationException {
+        OidcUser oidcUser = super.loadUser(userRequest);
 
-        String email = oauthUser.getAttribute("email");
+        String email = oidcUser.getEmail();
+        if (!StringUtils.hasText(email)) {
+            Object attr = oidcUser.getAttribute("email");
+            email = attr != null ? attr.toString() : null;
+        }
         if (!StringUtils.hasText(email)) {
             throw new OAuth2AuthenticationException(
                     new OAuth2Error("invalid_user"),
@@ -43,7 +52,10 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
             );
         }
 
-        Boolean emailVerified = oauthUser.getAttribute("email_verified");
+        Boolean emailVerified = oidcUser.getEmailVerified();
+        if (emailVerified == null) {
+            emailVerified = oidcUser.getAttribute("email_verified");
+        }
         if (Boolean.FALSE.equals(emailVerified)) {
             throw new OAuth2AuthenticationException(
                     new OAuth2Error("unverified_email"),
@@ -52,22 +64,25 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         }
 
         String normalized = email.trim().toLowerCase(Locale.ROOT);
-        String name = oauthUser.getAttribute("name");
+        String name = oidcUser.getFullName();
+        if (!StringUtils.hasText(name)) {
+            Object attr = oidcUser.getAttribute("name");
+            name = attr != null ? attr.toString() : normalized;
+        }
+
         Set<String> adminEmails = parseAdminEmails();
 
         AppUser user = appUserRepository.findByEmailIgnoreCase(normalized).orElseGet(AppUser::new);
         user.setEmail(normalized);
-        user.setDisplayName(StringUtils.hasText(name) ? name : normalized);
+        user.setDisplayName(name);
 
         if (adminEmails.contains(normalized)) {
             user.setRole(Role.ADMIN);
         } else {
             user.setRole(Role.USER);
-            Employee employee = employeeRepository.findByEmailIgnoreCase(normalized).orElse(null);
-            user.setEmployee(employee);
+            user.setEmployee(employeeRepository.findByEmailIgnoreCase(normalized).orElse(null));
         }
 
-        // Keep linked employee for admins if they also exist as employee rows
         if (user.getEmployee() == null) {
             employeeRepository.findByEmailIgnoreCase(normalized).ifPresent(user::setEmployee);
         }
@@ -81,7 +96,7 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
                 saved.getDisplayName(),
                 saved.getRole(),
                 employeeId,
-                oauthUser.getAttributes()
+                oidcUser
         );
     }
 
