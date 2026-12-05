@@ -3,7 +3,7 @@
 **Roll:** MT2026045  
 **Course:** CSE513B Enterprise Software Development
 
-Faculty logs in with Google, sees the timetable for courses they teach (specialization + room), and can open a course to view enrolled students.
+Faculty signs in with Google, sees the timetable for courses they teach (specialization + room), and can open a course to view enrolled students.
 
 ## Structure
 
@@ -16,15 +16,61 @@ docs/        Viva notes (MD source + generated PDF)
 
 ## Roles
 
-| Role  | Who              | What they can do                                      |
-|-------|------------------|--------------------------------------------------------|
-| ADMIN | Admin email      | Pick any faculty, view their timetable and rosters     |
-| USER  | Faculty email    | View own timetable and enrolled students of own courses|
+| Role  | Who                         | What they can do                                         |
+|-------|-----------------------------|----------------------------------------------------------|
+| ADMIN | Email listed in ADMIN_EMAILS| Pick any faculty, view their timetable and course roster |
+| USER  | Faculty Google email        | View own timetable and enrolled students of own courses  |
 
-## Quick start
+Seeded faculty emails (change SeedData / `.env` to your real Google accounts):
 
-Details will be filled as the app is wired up. You will need:
+- `faculty1@example.com` — Priya Sharma
+- `faculty2@example.com` — Arjun Mehta
+- `admin@example.com` — sample admin employee (use a real Google email in `ADMIN_EMAILS`)
 
-1. Java 17+ and Node.js 20+
-2. A Google OAuth web client (redirect URI `http://localhost:5173/login/oauth2/code/google`)
-3. Copy `backend/.env.example` → `backend/.env` and set client id/secret + admin emails
+## Setup
+
+### 1. Google OAuth
+
+1. Create an OAuth 2.0 Web client in Google Cloud Console.
+2. Authorized redirect URI: `http://localhost:5173/login/oauth2/code/google`
+3. Copy `backend/.env.example` → `backend/.env` and fill:
+
+```
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+GOOGLE_REDIRECT_URI=http://localhost:5173/login/oauth2/code/google
+ADMIN_EMAILS=your-admin@gmail.com
+```
+
+Update `SeedData` faculty emails (or DB) so Normal User Google accounts match employee emails.
+
+### 2. Backend
+
+```powershell
+cd backend
+.\run-local.ps1
+```
+
+API: `http://localhost:8080`
+
+### 3. Frontend
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+UI: `http://localhost:5173`
+
+## Main APIs
+
+- `GET /api/auth/me`
+- `GET /api/faculty/me/timetable`
+- `GET /api/faculty/{employeeId}/timetable`
+- `GET /api/faculty` (ADMIN)
+- `GET /api/courses/{courseId}/students`
+
+## Docs
+
+Edit `docs/VIVA_NOTES.md` first; regenerate `docs/VIVA_NOTES.pdf` from that MD when content changes.
