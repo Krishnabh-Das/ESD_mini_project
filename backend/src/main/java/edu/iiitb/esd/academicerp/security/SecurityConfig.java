@@ -47,8 +47,12 @@ public class SecurityConfig {
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
                 .oauth2Login(oauth -> oauth
                         .userInfoEndpoint(userInfo -> userInfo.userService(customOAuth2UserService))
-                        .defaultSuccessUrl(frontendUrl + "/", true)
-                        .failureUrl(frontendUrl + "/login?error=oauth")
+                        .successHandler((request, response, authentication) -> {
+                            response.sendRedirect(frontendUrl + "/");
+                        })
+                        .failureHandler((request, response, exception) -> {
+                            response.sendRedirect(frontendUrl + "/login?error=oauth");
+                        })
                 )
                 .logout(logout -> logout
                         .logoutUrl("/logout")

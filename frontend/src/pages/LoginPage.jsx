@@ -15,7 +15,8 @@ export default function LoginPage() {
 
         {oauthError && (
           <div className="alert alert-error" role="alert">
-            Google sign-in failed. Check OAuth credentials and try again.
+            Google sign-in failed ({oauthError}). Check OAuth credentials, redirect URI,
+            and that your email is a Test user on the consent screen.
           </div>
         )}
 

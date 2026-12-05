@@ -1,6 +1,7 @@
 package edu.iiitb.esd.academicerp.security;
 
 import edu.iiitb.esd.academicerp.entity.Role;
+import java.io.Serializable;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -10,7 +11,9 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 
 @Getter
-public class AppUserPrincipal implements OAuth2User {
+public class AppUserPrincipal implements OAuth2User, Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     private final Long userId;
     private final String email;
