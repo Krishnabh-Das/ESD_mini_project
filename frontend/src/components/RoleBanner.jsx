@@ -8,7 +8,7 @@ export default function RoleBanner({ user }) {
         <span className="muted"> · {user.email}</span>
       </div>
       <span className={`pill ${user.role === 'ADMIN' ? 'pill-admin' : 'pill-user'}`}>
-        {user.role === 'ADMIN' ? 'Admin' : 'Faculty (Normal User)'}
+        {user.role === 'ADMIN' ? 'Admin' : 'Faculty · Normal User'}
       </span>
     </div>
   )

@@ -7,10 +7,16 @@ export default function LoginPage() {
   return (
     <div className="login-page">
       <section className="login-card">
-        <p className="eyebrow">Academic ERP · Use Case 3.4</p>
-        <h1>Faculty Timetable</h1>
+        <div className="brand-mark">
+          <span>ERP</span>
+          <p className="eyebrow" style={{ margin: 0 }}>
+            Academic ERP · Use Case 3.4
+          </p>
+        </div>
+        <h1 className="brand-title">Faculty Timetable</h1>
         <p className="lede">
-          Sign in with Google to view your teaching timetable and enrolled students.
+          Sign in with Google to view teaching slots, room details, specialization,
+          and enrolled students for each course.
         </p>
 
         {oauthError && (
@@ -26,12 +32,10 @@ export default function LoginPage() {
 
         <div className="login-help">
           <p>
-            <strong>Admin</strong> — email listed in <code>ADMIN_EMAILS</code>
+            <strong>Admin</strong> — email listed in <code>ADMIN_EMAILS</code> (view any faculty)
           </p>
           <p>
-            <strong>Faculty (Normal User)</strong> — seeded emails like{' '}
-            <code>faculty1@example.com</code> (replace with your real Google emails in seed /
-            .env)
+            <strong>Faculty (Normal User)</strong> — Google email must match a seeded employee
           </p>
         </div>
       </section>

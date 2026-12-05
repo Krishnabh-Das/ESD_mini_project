@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import {
   getCourseStudents,
   getFacultyTimetable,
@@ -85,11 +85,15 @@ export default function TimetablePage() {
     navigate('/login')
   }
 
+  const uniqueCourses = timetable
+    ? new Set(timetable.slots.map((s) => s.courseId)).size
+    : 0
+
   return (
     <div className="app-shell">
       <header className="topbar">
         <div>
-          <p className="eyebrow">Use Case 3.4</p>
+          <p className="eyebrow">Use Case 3.4 · Academic ERP</p>
           <h1>Faculty Display Timetable</h1>
         </div>
         <button type="button" className="ghost-btn" onClick={handleLogout}>
@@ -127,22 +131,22 @@ export default function TimetablePage() {
       {!loading && timetable && (
         <section className="panel">
           <div className="panel-head">
-            <h2>
-              Timetable · {timetable.facultyName}
-            </h2>
+            <h2>Timetable · {timetable.facultyName}</h2>
             <p className="muted">{timetable.email}</p>
           </div>
+          <div className="stat-row">
+            <span className="stat-chip">{uniqueCourses} courses</span>
+            <span className="stat-chip">{timetable.slots.length} slots</span>
+          </div>
           <TimetableGrid slots={timetable.slots} onSelectCourse={handleSelectCourse} />
-          <p className="hint">Click a course cell to see enrolled students.</p>
+          <p className="hint">Click a course cell to open the enrolled students list.</p>
         </section>
       )}
 
       {selectedCourse && (
         <section className="panel">
           <div className="panel-head">
-            <h2>
-              Enrolled students · {selectedCourse.courseCode}
-            </h2>
+            <h2>Enrolled students · {selectedCourse.courseCode}</h2>
             <p className="muted">
               {selectedCourse.courseName}
               {selectedCourse.specialisationName
@@ -153,10 +157,12 @@ export default function TimetablePage() {
           </div>
           {roster ? (
             <>
-              <p className="muted">
-                {roster.students.length} enrolled
-                {roster.capacity != null ? ` / capacity ${roster.capacity}` : ''}
-              </p>
+              <div className="stat-row">
+                <span className="stat-chip">
+                  {roster.students.length} enrolled
+                  {roster.capacity != null ? ` / ${roster.capacity} capacity` : ''}
+                </span>
+              </div>
               <StudentTable students={roster.students} />
             </>
           ) : (
@@ -164,10 +170,6 @@ export default function TimetablePage() {
           )}
         </section>
       )}
-
-      <footer className="footer">
-        <Link to="/login">Back to login</Link>
-      </footer>
     </div>
   )
 }
