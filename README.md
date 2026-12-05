@@ -71,6 +71,8 @@ UI: `http://localhost:5173`
 - `GET /api/faculty` (ADMIN)
 - `GET /api/courses/{courseId}/students`
 
-## Docs
+## Docs / submission
 
-Edit `docs/VIVA_NOTES.md` first; regenerate `docs/VIVA_NOTES.pdf` from that MD when content changes.
+- **Project report (submit this + GitHub link):** [`docs/MT2026045_Project_Report.pdf`](docs/MT2026045_Project_Report.pdf)  
+  Source: [`docs/PROJECT_REPORT.md`](docs/PROJECT_REPORT.md) — regenerate with `python docs/generate_project_report_pdf.py`
+- Viva notes: [`docs/VIVA_NOTES.md`](docs/VIVA_NOTES.md) / [`docs/VIVA_NOTES.pdf`](docs/VIVA_NOTES.pdf)
