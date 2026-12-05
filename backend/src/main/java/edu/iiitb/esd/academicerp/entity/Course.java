@@ -31,7 +31,8 @@ public class Course {
     @Column(length = 1000)
     private String description;
 
-    private Integer year;
+    @Column(name = "academic_year")
+    private Integer academicYear;
 
     @Column(length = 20)
     private String term;

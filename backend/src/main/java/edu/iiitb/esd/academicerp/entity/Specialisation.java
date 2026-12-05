@@ -31,7 +31,8 @@ public class Specialisation {
     @Column(length = 500)
     private String description;
 
-    private Integer year;
+    @Column(name = "academic_year")
+    private Integer academicYear;
 
     @Column(name = "credits_required")
     private Integer creditsRequired;

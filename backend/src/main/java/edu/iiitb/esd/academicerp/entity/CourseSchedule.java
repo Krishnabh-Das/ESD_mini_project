@@ -29,12 +29,12 @@ public class CourseSchedule {
     private Course course;
 
     /** e.g. 09:00-10:30 */
-    @Column(nullable = false, length = 20)
-    private String time;
+    @Column(name = "time_slot", nullable = false, length = 20)
+    private String timeSlot;
 
     /** e.g. Monday */
-    @Column(nullable = false, length = 20)
-    private String day;
+    @Column(name = "day_of_week", nullable = false, length = 20)
+    private String dayOfWeek;
 
     @Column(length = 30)
     private String room;

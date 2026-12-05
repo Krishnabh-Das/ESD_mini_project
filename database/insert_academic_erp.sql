@@ -10,11 +10,11 @@ INSERT INTO employees (first_name, last_name, email, title, department_id) VALUE
 ('Arjun', 'Mehta',  'faculty2@example.com', 'Associate Professor', 1),
 ('Admin', 'User',   'admin@example.com',    'ERP Admin',           2);
 
-INSERT INTO specialisation (code, name, description, year, credits_required) VALUES
+INSERT INTO specialisation (code, name, description, academic_year, credits_required) VALUES
 ('TS', 'Theory & Systems', 'Core systems track', 2024, 20),
 ('DS', 'Data Science',     'ML and data track',  2024, 20);
 
-INSERT INTO courses (course_code, name, description, year, term, credits, capacity) VALUES
+INSERT INTO courses (course_code, name, description, academic_year, term, credits, capacity) VALUES
 ('CS601', 'Distributed Systems', 'Consistency and replication', 2024, 'Monsoon', 4, 40),
 ('CS602', 'Machine Learning',    'Supervised learning basics',  2024, 'Monsoon', 4, 40),
 ('CS603', 'Database Systems',    'Query processing and storage',2024, 'Monsoon', 4, 35),
@@ -24,7 +24,7 @@ INSERT INTO faculty_courses (faculty_id, course_id) VALUES
 (1, 1), (1, 3),
 (2, 2), (2, 4);
 
-INSERT INTO course_schedule (course_id, time, day, room, building) VALUES
+INSERT INTO course_schedule (course_id, time_slot, day_of_week, room, building) VALUES
 (1, '09:00-10:30', 'Monday',    'R101', 'Academic Block'),
 (1, '09:00-10:30', 'Wednesday', 'R101', 'Academic Block'),
 (2, '11:00-12:30', 'Tuesday',   'R202', 'Academic Block'),

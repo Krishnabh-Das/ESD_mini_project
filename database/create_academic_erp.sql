@@ -24,19 +24,19 @@ CREATE TABLE IF NOT EXISTS specialisation (
     code              VARCHAR(20)  NOT NULL UNIQUE,
     name              VARCHAR(100) NOT NULL,
     description       VARCHAR(500),
-    year              INT,
+    academic_year     INT,
     credits_required  INT
 );
 
 CREATE TABLE IF NOT EXISTS courses (
-    course_id   BIGINT AUTO_INCREMENT PRIMARY KEY,
-    course_code VARCHAR(20)  NOT NULL UNIQUE,
-    name        VARCHAR(120) NOT NULL,
-    description VARCHAR(1000),
-    year        INT,
-    term        VARCHAR(20),
-    credits     INT,
-    capacity    INT
+    course_id      BIGINT AUTO_INCREMENT PRIMARY KEY,
+    course_code    VARCHAR(20)  NOT NULL UNIQUE,
+    name           VARCHAR(120) NOT NULL,
+    description    VARCHAR(1000),
+    academic_year  INT,
+    term           VARCHAR(20),
+    credits        INT,
+    capacity       INT
 );
 
 CREATE TABLE IF NOT EXISTS students (
@@ -61,12 +61,12 @@ CREATE TABLE IF NOT EXISTS faculty_courses (
 );
 
 CREATE TABLE IF NOT EXISTS course_schedule (
-    id        BIGINT AUTO_INCREMENT PRIMARY KEY,
-    course_id BIGINT      NOT NULL,
-    time      VARCHAR(20) NOT NULL,
-    day       VARCHAR(20) NOT NULL,
-    room      VARCHAR(30),
-    building  VARCHAR(50),
+    id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+    course_id   BIGINT      NOT NULL,
+    time_slot   VARCHAR(20) NOT NULL,
+    day_of_week VARCHAR(20) NOT NULL,
+    room        VARCHAR(30),
+    building    VARCHAR(50),
     CONSTRAINT fk_schedule_course FOREIGN KEY (course_id) REFERENCES courses (course_id)
 );
 
