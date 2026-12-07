@@ -27,5 +27,4 @@ frontend/.vite/
 # Misc
 *.tmp
 *.bak
-docs/__pycache__/
-docs/_preview/
+docs/

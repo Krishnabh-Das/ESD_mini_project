@@ -2,6 +2,7 @@ package edu.iiitb.esd.academicerp.exception;
 
 import edu.iiitb.esd.academicerp.dto.ApiError;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -10,10 +11,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -69,6 +74,19 @@ public class ApiExceptionHandler {
         return body(HttpStatus.BAD_REQUEST, "Validation failed", req, fields);
     }
 
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ApiError> constraintViolation(ConstraintViolationException ex, HttpServletRequest req) {
+        Map<String, String> fields = new LinkedHashMap<>();
+        ex.getConstraintViolations().forEach(violation ->
+                fields.put(violation.getPropertyPath().toString(), violation.getMessage()));
+        return body(HttpStatus.BAD_REQUEST, "Validation failed", req, fields);
+    }
+
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ApiError> methodValidation(HandlerMethodValidationException ex, HttpServletRequest req) {
+        return body(HttpStatus.BAD_REQUEST, "Validation failed", req, null);
+    }
+
     @ExceptionHandler({
             MethodArgumentTypeMismatchException.class,
             HttpMessageNotReadableException.class,
@@ -76,6 +94,16 @@ public class ApiExceptionHandler {
     })
     public ResponseEntity<ApiError> badRequest(Exception ex, HttpServletRequest req) {
         return body(HttpStatus.BAD_REQUEST, ex.getMessage() != null ? ex.getMessage() : "Bad request", req, null);
+    }
+
+    @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
+    public ResponseEntity<ApiError> missingRoute(Exception ex, HttpServletRequest req) {
+        return body(HttpStatus.NOT_FOUND, "Resource not found", req, null);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiError> methodNotAllowed(HttpRequestMethodNotSupportedException ex, HttpServletRequest req) {
+        return body(HttpStatus.METHOD_NOT_ALLOWED, "HTTP method not allowed", req, null);
     }
 
     @ExceptionHandler(Exception.class)

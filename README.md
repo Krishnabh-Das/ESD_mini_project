@@ -11,7 +11,6 @@ Faculty signs in with Google, sees the timetable for courses they teach (special
 backend/     Spring Boot API (Java 17, JPA, H2, Google OAuth + RBAC)
 frontend/    React (Vite) web UI
 database/    create / alter / insert SQL scripts
-docs/        Viva notes (MD source + generated PDF)
 ```
 
 ## Roles
@@ -71,9 +70,10 @@ UI: `http://localhost:5173`
 - `GET /api/faculty` (ADMIN)
 - `GET /api/courses/{courseId}/students`
 
-## Docs / submission
+## Submission
 
-- **Project report (submit this + GitHub link):** [`docs/MT2026045_Project_Report.pdf`](docs/MT2026045_Project_Report.pdf)  
-  This single PDF covers software, database design (class diagram, OR mapping, SQL appendix), and demo notes.  
-  Source: [`docs/PROJECT_REPORT.md`](docs/PROJECT_REPORT.md) — regenerate with `python docs/generate_project_report_pdf.py`
-- Viva notes: [`docs/VIVA_NOTES.md`](docs/VIVA_NOTES.md) / [`docs/VIVA_NOTES.pdf`](docs/VIVA_NOTES.pdf)
+Submit the project report PDF separately, together with this GitHub link:
+
+https://github.com/Krishnabh-Das/ESD_mini_project
+
+The report covers the software, database design (class diagram, OR mapping, and SQL), and demonstration notes.
