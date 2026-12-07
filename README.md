@@ -74,5 +74,6 @@ UI: `http://localhost:5173`
 ## Docs / submission
 
 - **Project report (submit this + GitHub link):** [`docs/MT2026045_Project_Report.pdf`](docs/MT2026045_Project_Report.pdf)  
+  This single PDF covers software, database design (class diagram, OR mapping, SQL appendix), and demo notes.  
   Source: [`docs/PROJECT_REPORT.md`](docs/PROJECT_REPORT.md) — regenerate with `python docs/generate_project_report_pdf.py`
 - Viva notes: [`docs/VIVA_NOTES.md`](docs/VIVA_NOTES.md) / [`docs/VIVA_NOTES.pdf`](docs/VIVA_NOTES.pdf)

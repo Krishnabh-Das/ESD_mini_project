@@ -40,10 +40,10 @@ This mini project implements **Use Case 3.4 — Faculty Display Timetable** from
 | Deliverable | How this project satisfies it |
 |-------------|-------------------------------|
 | #1 Software (40%) | React frontend + Spring Boot backend + Google OAuth RBAC in GitHub |
-| #2 Database design (20%) | Conceptual ER, OR mapping, `create` / `alter` / `insert` SQL scripts |
+| #2 Database design (20%) | UML class diagram, OR mapping, `create` / `alter` / `insert` SQL scripts |
 | #3 Individual demo / viva (40%) | Normal flow, exception flow, Admin vs Faculty login, change points |
 
-**Submission:** this Project Report PDF **with** the GitHub link above.
+**Submission:** this Project Report PDF **with** the GitHub link above. Database design is included in the same report.
 
 ---
 
@@ -106,51 +106,50 @@ ESD_mini_project/
 
 ## 4. Database design (Deliverable #2)
 
-Reference: Academic ERP ERD (only tables needed for Faculty Timetable).
+Database design for Deliverable #2 is included in this report: class diagram, OR mapping, logical schema, and the SQL appendix.
 
-### 4.1 Conceptual design — class / ER diagram
+Reference: Academic ERP ERD, restricted to classes needed for Faculty Timetable plus `AppUser` for OAuth RBAC.
 
-**Entities and relationships**
+### 4.1 Conceptual design — UML class diagram
 
-```text
-Department ──< Employee >──< FacultyCourse >── Course
-                                  │                 │
-                                  │          CourseSchedule
-                                  │                 │
-Student ──< StudentCourse >───────┘          SpecialisationCourse
-                                                    │
-                                             Specialisation
+See PDF Figures C1 and C2. Classes use Java names. Association classes realise many-to-many links.
 
-AppUser (email, role) ── optional link ──> Employee
-```
+**Classes:** Department, Employee, Course, FacultyCourse, CourseSchedule, Specialisation, SpecialisationCourse, Student, StudentCourse, AppUser.
 
 **Cardinality**
 
-| Relationship | Cardinality | Meaning |
-|--------------|-------------|---------|
-| Department–Employee | 1 : N | Faculty belongs to a department |
-| Employee–Course (FacultyCourse) | M : N | Faculty teaches many courses |
-| Course–CourseSchedule | 1 : N | A course has multiple slots |
-| Course–Specialisation | M : N | Course mapped to specialization(s) |
-| Student–Course (StudentCourse) | M : N | Enrollment |
-| AppUser–Employee | 0..1 : 0..1 | OAuth identity may link to faculty |
+| Association | Multiplicity | Meaning |
+|-------------|--------------|---------|
+| Department–Employee | 1 — * | Faculty belongs to a department |
+| Employee–Course | * — * via FacultyCourse | Faculty teaches many courses |
+| Course–CourseSchedule | 1 — * | A course has multiple slots |
+| Course–Specialisation | * — * via SpecialisationCourse | Course mapped to specialization(s) |
+| Student–Course | * — * via StudentCourse | Enrollment |
+| AppUser–Employee | 0..1 — 0..1 | OAuth identity may link to faculty |
 
-### 4.2 Entity attributes (conceptual)
+**Conceptual attributes**
 
-| Entity | Attributes |
-|--------|------------|
-| **Department** | departmentId (PK), name, capacity |
-| **Employee** | employeeId (PK), firstName, lastName, email, title, photographPath, departmentId (FK) |
-| **Course** | courseId (PK), courseCode, name, description, academicYear, term, credits, capacity |
-| **FacultyCourse** | id (PK), facultyId (FK), courseId (FK) |
-| **CourseSchedule** | id (PK), courseId (FK), timeSlot, dayOfWeek, room, building |
-| **Specialisation** | specialisationId (PK), code, name, description, academicYear, creditsRequired |
-| **SpecialisationCourse** | id (PK), specialisationId (FK), courseId (FK) |
-| **Student** | studentId (PK), rollNumber, firstName, lastName, email, photographPath, cgpa, totalCredits, graduationYear |
-| **StudentCourse** | id (PK), studentId (FK), courseId (FK), comments |
-| **AppUser** | id (PK), email, role, displayName, employeeId (FK, nullable) |
+| Class | Attributes |
+|-------|------------|
+| **Department** | departmentId, name, capacity |
+| **Employee** | employeeId, firstName, lastName, email, title, photographPath, department |
+| **Course** | courseId, courseCode, name, description, academicYear, term, credits, capacity |
+| **FacultyCourse** | id, faculty, course |
+| **CourseSchedule** | id, course, timeSlot, dayOfWeek, room, building |
+| **Specialisation** | specialisationId, code, name, description, academicYear, creditsRequired |
+| **SpecialisationCourse** | id, specialisation, course |
+| **Student** | studentId, rollNumber, firstName, lastName, email, photographPath, cgpa, totalCredits, graduationYear |
+| **StudentCourse** | id, student, course, comments |
+| **AppUser** | id, email, role, displayName, employee |
 
-### 4.3 Logical design — object–relational mapping
+### 4.2 Logical design — OR mapping of the class diagram
+
+Mapping rules used:
+
+- Class → table; attribute → column.
+- 1:* association → foreign key on the many side.
+- \*:\* association → join table with two FKs and UNIQUE pair.
+- 0..1 association → nullable foreign key.
 
 | Class | Table | Primary key | Important columns / constraints |
 |-------|-------|-------------|----------------------------------|
@@ -165,7 +164,13 @@ AppUser (email, role) ── optional link ──> Employee
 | StudentCourse | `student_courses` | `id` | UNIQUE(student, course), FKs |
 | AppUser | `app_users` | `id` | `email` UNIQUE, `role`, FK `employee_id` |
 
+Full attribute-to-column and association-mapping tables are in the PDFs.
+
 **Naming note:** H2 reserves `DAY`, `TIME`, `YEAR` — mapped as `day_of_week`, `time_slot`, `academic_year`.
+
+### 4.3 Logical schema
+
+After OR mapping, tables are drawn with PK/FK columns (PDF Figures L1a and L1b). Foreign keys are listed in the association-mapping table.
 
 ### 4.4 Implementation design — SQL scripts
 
@@ -175,25 +180,9 @@ AppUser (email, role) ── optional link ──> Employee
 | `database/alter_academic_erp.sql` | Indexes on faculty_id, course_id, email |
 | `database/insert_academic_erp.sql` | Seed faculty, courses, schedules, students |
 
-**Excerpt — `course_schedule`**
-
-```sql
-CREATE TABLE IF NOT EXISTS course_schedule (
-    id          BIGINT AUTO_INCREMENT PRIMARY KEY,
-    course_id   BIGINT      NOT NULL,
-    time_slot   VARCHAR(20) NOT NULL,
-    day_of_week VARCHAR(20) NOT NULL,
-    room        VARCHAR(30),
-    building    VARCHAR(50),
-    CONSTRAINT fk_schedule_course FOREIGN KEY (course_id) REFERENCES courses (course_id)
-);
-```
+The full scripts are reproduced in Appendix A of the project report.
 
 **Runtime:** H2 file DB + JPA `ddl-auto=update` + `SeedData` (same logical content as insert script).
-
-### 4.5 Schema diagram (tables with PK / FK)
-
-See PDF figure: each table drawn as a box with column list (`PK` / `FK` prefixes) and relationship arrows matching the FKs above.
 
 ---
 
@@ -269,8 +258,8 @@ All `/api/**` require an authenticated session cookie except that unauthenticate
       "time": "09:00-10:30",
       "room": "R101",
       "building": "Academic Block",
-      "specialisationCode": "TS",
-      "specialisationName": "Theory & Systems"
+      "specialisationCode": "TS, DS",
+      "specialisationName": "Theory & Systems, Data Science"
     }
   ]
 }
@@ -352,7 +341,7 @@ HTTP request
 1. Resolve faculty `employeeId` (self or path id with permission check).  
 2. Load `faculty_courses` → course ids.  
 3. Load `course_schedule` for those courses.  
-4. Attach specialization via `specialisation_course`.  
+4. Attach every mapped specialization via `specialisation_course`.  
 5. Sort by day order then time; return DTO slots.  
 
 ---
@@ -486,7 +475,7 @@ This project delivers Use Case **3.4 Faculty Display Timetable** with:
 
 - Layered Spring Boot backend and React frontend  
 - Google OAuth / OIDC with Admin and Normal User RBAC  
-- Database design (conceptual, logical OR mapping, SQL scripts) for the Academic ERP subset  
+- Database design (UML class diagram, logical OR mapping, SQL scripts) for the Academic ERP subset  
 - Documented REST APIs and exception behaviour suitable for viva demonstration  
 
 **GitHub (submit with this report):** https://github.com/Krishnabh-Das/ESD_mini_project  

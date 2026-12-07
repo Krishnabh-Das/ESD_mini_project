@@ -20,8 +20,9 @@ import edu.iiitb.esd.academicerp.repository.FacultyCourseRepository;
 import edu.iiitb.esd.academicerp.repository.SpecialisationCourseRepository;
 import edu.iiitb.esd.academicerp.repository.StudentCourseRepository;
 import edu.iiitb.esd.academicerp.security.AppUserPrincipal;
+import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -119,13 +120,12 @@ public class FacultyTimetableService {
                 .map(fc -> fc.getCourse().getCourseId())
                 .toList();
 
-        Map<Long, String[]> specialisationByCourse = new HashMap<>();
+        Map<Long, List<String[]>> specialisationsByCourse = new LinkedHashMap<>();
         if (!courseIds.isEmpty()) {
             for (SpecialisationCourse sc : specialisationCourseRepository.findByCourseCourseIdIn(courseIds)) {
-                specialisationByCourse.putIfAbsent(
-                        sc.getCourse().getCourseId(),
-                        new String[]{sc.getSpecialisation().getCode(), sc.getSpecialisation().getName()}
-                );
+                specialisationsByCourse
+                        .computeIfAbsent(sc.getCourse().getCourseId(), id -> new ArrayList<>())
+                        .add(new String[]{sc.getSpecialisation().getCode(), sc.getSpecialisation().getName()});
             }
         }
 
@@ -136,7 +136,11 @@ public class FacultyTimetableService {
         List<TimetableSlotResponse> slots = schedules.stream()
                 .map(sch -> {
                     Course c = sch.getCourse();
-                    String[] spec = specialisationByCourse.getOrDefault(c.getCourseId(), new String[]{null, null});
+                    List<String[]> specs = specialisationsByCourse.getOrDefault(c.getCourseId(), List.of());
+                    String specCodes = specs.stream().map(s -> s[0]).filter(v -> v != null && !v.isBlank())
+                            .collect(Collectors.joining(", "));
+                    String specNames = specs.stream().map(s -> s[1]).filter(v -> v != null && !v.isBlank())
+                            .collect(Collectors.joining(", "));
                     return TimetableSlotResponse.builder()
                             .scheduleId(sch.getId())
                             .courseId(c.getCourseId())
@@ -147,8 +151,8 @@ public class FacultyTimetableService {
                             .time(sch.getTimeSlot())
                             .room(sch.getRoom())
                             .building(sch.getBuilding())
-                            .specialisationCode(spec[0])
-                            .specialisationName(spec[1])
+                            .specialisationCode(specCodes.isEmpty() ? null : specCodes)
+                            .specialisationName(specNames.isEmpty() ? null : specNames)
                             .build();
                 })
                 .sorted(Comparator

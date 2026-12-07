@@ -4,7 +4,10 @@ Source narrative: PROJECT_REPORT.md
 Run: python docs/generate_project_report_pdf.py
 """
 
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
@@ -24,6 +27,11 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
+from reportlab.platypus.tableofcontents import TableOfContents
+
+from db_design_pdf import database_design_story
+from db_design_pdf import sql_appendix_story
+from db_design_pdf import styles as db_styles
 
 OUT = Path(__file__).with_name("MT2026045_Project_Report.pdf")
 GITHUB = "https://github.com/Krishnabh-Das/ESD_mini_project"
@@ -290,6 +298,36 @@ def meta_table(width):
     return t
 
 
+class SectionHead(Flowable):
+    """Chapter banner that also feeds the table of contents."""
+
+    def __init__(self, text, width, toc_level=0):
+        super().__init__()
+        self.text = text
+        self.box_width = width
+        self.toc_level = toc_level
+        self.height = 11 * mm
+        self.width = width
+
+    def wrap(self, aw, ah):
+        return self.box_width, self.height
+
+    def draw(self):
+        c = self.canv
+        c.setFillColor(HEADER_BG)
+        c.rect(0, 0, self.box_width, self.height, fill=1, stroke=0)
+        c.setFillColor(WHITE)
+        c.setFont("Helvetica-Bold", 11)
+        c.drawString(10, 3.4 * mm, self.text)
+
+
+class ReportDoc(SimpleDocTemplate):
+    def afterFlowable(self, flowable):
+        if isinstance(flowable, SectionHead):
+            self.notify("TOCEntry", (flowable.toc_level, flowable.text, self.page))
+            self.canv.bookmarkPage(f"sec-{self.page}-{flowable.text[:24]}")
+
+
 def footer(canvas, doc):
     canvas.saveState()
     canvas.setStrokeColor(LINE)
@@ -303,7 +341,7 @@ def footer(canvas, doc):
 
 def build():
     s = styles()
-    doc = SimpleDocTemplate(
+    doc = ReportDoc(
         str(OUT),
         pagesize=A4,
         leftMargin=16 * mm,
@@ -332,8 +370,8 @@ def build():
         ParagraphStyle("subnote", parent=s["p"], alignment=TA_CENTER),
     ))
     story.append(Paragraph(
-        "Deliverable #1 (software) is in the repository. This report covers architecture, "
-        "Deliverable #2 database design (schema + OR mapping + SQL), APIs, and viva notes.",
+        "This single report covers the software, Deliverable #2 database design "
+        "(class diagram, OR mapping, and SQL appendix), APIs, and viva notes.",
         s["cap"],
     ))
 
@@ -342,25 +380,23 @@ def build():
     # ===== TOC =====
     story.append(banner("Contents", w))
     story.append(Spacer(1, 4 * mm))
-    for line in [
-        "1. Introduction",
-        "2. Objectives and scope",
-        "3. System architecture",
-        "4. Database design (Deliverable #2)",
-        "5. API design",
-        "6. Backend design",
-        "7. Frontend design",
-        "8. Authentication and RBAC",
-        "9. Exception handling",
-        "10. Testing and demonstration",
-        "11. Conclusion and references",
-    ]:
-        story.append(Paragraph(line, s["toc"]))
-
+    toc = TableOfContents()
+    toc.levelStyles = [
+        ParagraphStyle(
+            "TOC1",
+            fontName="Helvetica",
+            fontSize=10,
+            leading=16,
+            leftIndent=4,
+            firstLineIndent=0,
+            textColor=INK,
+        )
+    ]
+    story.append(toc)
     story.append(PageBreak())
 
     # ===== 1 INTRO =====
-    story.append(banner("1. Introduction", w))
+    story.append(SectionHead("1. Introduction", w))
     story.append(Spacer(1, 3 * mm))
     story.append(Paragraph(
         "This mini project implements <b>Use Case 3.4 — Faculty Display Timetable</b> from the "
@@ -376,24 +412,34 @@ def build():
     ))
     story.append(Paragraph("1.2 Deliverables mapping", s["h2"]))
     story.append(pretty_table(
-        ["Deliverable", "Coverage in this work"],
+        ["Deliverable", "Where it is covered"],
         [
-            ["#1 Software (40%)", "React + Spring Boot + Google OAuth RBAC (GitHub repo)"],
-            ["#2 Database design (20%)", "ER schema, OR mapping, create/alter/insert SQL"],
-            ["#3 Demo / viva (40%)", "Normal + exception flows; Admin vs Faculty; change points"],
+            ["#1a Web front-end", "Section 7; React timetable and roster screens"],
+            ["#1b Backend as per class design", "Sections 5 and 6; layered Spring Boot API"],
+            ["#1c Google OAuth with Admin and Normal User", "Section 8"],
+            ["#1d Separate Admin and Normal User emails", "Section 8 and 10.3"],
+            ["#1e Works beyond the happy path", "Sections 9 and 10"],
+            ["#1f Validation and exception handling", "Section 9"],
+            ["#2a Conceptual class diagram", "Section 4.1"],
+            ["#2b OR mapping of the class diagram", "Section 4.2"],
+            ["#2c create / alter / insert SQL", "Section 4.4 and Appendix A"],
+            ["#3a Normal demo flow", "Section 10.1"],
+            ["#3b Exception demo flow", "Section 10.2"],
+            ["#3c Admin and Normal User login", "Sections 8 and 10"],
+            ["#3d Places to change for a new feature", "Section 10.4"],
         ],
-        [42 * mm, w - 42 * mm],
+        [62 * mm, w - 62 * mm],
         s,
     ))
 
     # ===== 2 OBJECTIVES =====
     story.append(Spacer(1, 3 * mm))
-    story.append(banner("2. Objectives and scope", w))
+    story.append(SectionHead("2. Objectives and scope", w))
     story.append(Spacer(1, 3 * mm))
     story.append(Paragraph("2.1 Objectives", s["h2"]))
     for t in [
         "Faculty (Normal User) signs in with Google and views own teaching timetable.",
-        "Each slot shows day, time, room, building, course, and specialization.",
+        "Each slot shows day, time, room, building, course, and every mapped specialisation.",
         "Selecting a course lists enrolled students.",
         "Admin can pick any faculty and view the same information (RBAC).",
         "Expected errors return proper HTTP codes (not unhandled 500).",
@@ -401,7 +447,7 @@ def build():
         story.append(Paragraph(f"• {t}", s["bullet"]))
     story.append(Paragraph("2.2 In scope / out of scope", s["h2"]))
     story.append(Paragraph(
-        "<b>In scope:</b> ERD subset for 3.4, Google OIDC Admin/User roles, H2 local demo, SQL scripts.<br/>"
+        "<b>In scope:</b> class diagram subset for 3.4, Google OIDC Admin/User roles, H2 local demo, SQL scripts.<br/>"
         "<b>Out of scope:</b> Course CRUD, grading, fees, hostel, placement, production MySQL hosting.",
         s["p"],
     ))
@@ -409,7 +455,7 @@ def build():
     story.append(PageBreak())
 
     # ===== 3 ARCH =====
-    story.append(banner("3. System architecture", w))
+    story.append(SectionHead("3. System architecture", w))
     story.append(Spacer(1, 3 * mm))
     story.append(ArrowBoxes(
         ["Browser\nReact :5173", "Spring Boot\nAPI + OIDC", "H2 Database\nJPA entities"],
@@ -441,150 +487,15 @@ def build():
     story.append(PageBreak())
 
     # ===== 4 DATABASE =====
-    story.append(banner("4. Database design (Deliverable #2)", w))
+    story.append(SectionHead("4. Database design (Deliverable #2)", w))
     story.append(Spacer(1, 3 * mm))
-    story.append(Paragraph(
-        "Design follows the Academic ERP ERD but includes <b>only</b> classes needed for "
-        "faculty timetable and enrolled-student listing, plus AppUser for OAuth RBAC.",
-        s["p"],
-    ))
-    story.append(Paragraph("4.1 Conceptual design — entities and attributes", s["h2"]))
-
-    entities_page1 = [
-        ("departments", [
-            "PK department_id",
-            "   name",
-            "   capacity",
-        ]),
-        ("employees", [
-            "PK employee_id",
-            "   first_name, last_name",
-            "   email (UNIQUE)",
-            "   title, photograph_path",
-            "FK department_id → departments",
-        ]),
-        ("courses", [
-            "PK course_id",
-            "   course_code (UNIQUE)",
-            "   name, description",
-            "   academic_year, term",
-            "   credits, capacity",
-        ]),
-        ("faculty_courses", [
-            "PK id",
-            "FK faculty_id → employees",
-            "FK course_id → courses",
-            "   UNIQUE(faculty_id, course_id)",
-        ]),
-        ("course_schedule", [
-            "PK id",
-            "FK course_id → courses",
-            "   time_slot",
-            "   day_of_week",
-            "   room, building",
-        ]),
-        ("specialisation", [
-            "PK specialisation_id",
-            "   code (UNIQUE), name",
-            "   description",
-            "   academic_year",
-            "   credits_required",
-        ]),
-    ]
-    story.append(SchemaPage(entities_page1, w))
-    story.append(Paragraph("Figure 3a. Schema diagram (part 1) — PK bold, FK italic.", s["cap"]))
-
-    story.append(PageBreak())
-    story.append(banner("4. Database design (continued)", w))
-    story.append(Spacer(1, 3 * mm))
-
-    entities_page2 = [
-        ("specialisation_course", [
-            "PK id",
-            "FK specialisation_id → specialisation",
-            "FK course_id → courses",
-            "   UNIQUE(specialisation_id, course_id)",
-        ]),
-        ("students", [
-            "PK student_id",
-            "   roll_number (UNIQUE)",
-            "   first_name, last_name",
-            "   email (UNIQUE)",
-            "   photograph_path",
-            "   cgpa, total_credits",
-            "   graduation_year",
-        ]),
-        ("student_courses", [
-            "PK id",
-            "FK student_id → students",
-            "FK course_id → courses",
-            "   comments",
-            "   UNIQUE(student_id, course_id)",
-        ]),
-        ("app_users", [
-            "PK id",
-            "   email (UNIQUE)",
-            "   role (ADMIN | USER)",
-            "   display_name",
-            "FK employee_id → employees (nullable)",
-        ]),
-    ]
-    story.append(SchemaPage(entities_page2, w))
-    story.append(Paragraph("Figure 3b. Schema diagram (part 2).", s["cap"]))
-    story.append(RelLegend(w))
-    story.append(Paragraph("Figure 4. Relationship cardinality summary.", s["cap"]))
-
-    story.append(Paragraph("4.2 Logical design — OR mapping", s["h2"]))
-    story.append(pretty_table(
-        ["Class", "Table", "Constraints / notes"],
-        [
-            ["Department", "departments", "PK department_id"],
-            ["Employee", "employees", "email UNIQUE; FK department_id"],
-            ["Course", "courses", "course_code UNIQUE"],
-            ["FacultyCourse", "faculty_courses", "UNIQUE(faculty_id, course_id)"],
-            ["CourseSchedule", "course_schedule", "day_of_week, time_slot (H2-safe names)"],
-            ["Specialisation", "specialisation", "code UNIQUE"],
-            ["SpecialisationCourse", "specialisation_course", "M:N link table"],
-            ["Student", "students", "roll_number UNIQUE"],
-            ["StudentCourse", "student_courses", "enrollment M:N"],
-            ["AppUser", "app_users", "OAuth identity; role; optional employee FK"],
-        ],
-        [35 * mm, 42 * mm, w - 77 * mm],
-        s,
-    ))
-
-    story.append(Paragraph("4.3 Implementation design — SQL scripts", s["h2"]))
-    story.append(pretty_table(
-        ["Script", "Purpose"],
-        [
-            ["database/create_academic_erp.sql", "CREATE TABLE with PK, FK, UNIQUE"],
-            ["database/alter_academic_erp.sql", "Indexes for faculty/course/email lookups"],
-            ["database/insert_academic_erp.sql", "Seed faculty, schedules, enrollments"],
-        ],
-        [55 * mm, w - 55 * mm],
-        s,
-    ))
-    story.append(Paragraph("Excerpt — course_schedule:", s["bullet"]))
-    story.append(Preformatted(
-        "CREATE TABLE course_schedule (\n"
-        "  id BIGINT AUTO_INCREMENT PRIMARY KEY,\n"
-        "  course_id BIGINT NOT NULL,\n"
-        "  time_slot VARCHAR(20) NOT NULL,\n"
-        "  day_of_week VARCHAR(20) NOT NULL,\n"
-        "  room VARCHAR(30), building VARCHAR(50),\n"
-        "  FOREIGN KEY (course_id) REFERENCES courses(course_id)\n"
-        ");",
-        s["code"],
-    ))
-    story.append(Paragraph(
-        "Local runtime uses H2 with JPA ddl-auto=update and SeedData mirroring the insert script.",
-        s["p"],
-    ))
+    db_s = db_styles()
+    story.extend(database_design_story(db_s, w, figure_prefix="Figure", include_full_sql=False))
 
     story.append(PageBreak())
 
     # ===== 5 APIs =====
-    story.append(banner("5. API design", w))
+    story.append(SectionHead("5. API design", w))
     story.append(Spacer(1, 3 * mm))
     story.append(Paragraph(
         "All JSON APIs are under <b>/api</b>. Unauthenticated access returns HTTP 401. "
@@ -628,8 +539,8 @@ def build():
         '    "courseCode": "CS601", "courseName": "Distributed Systems",\n'
         '    "day": "Monday", "time": "09:00-10:30",\n'
         '    "room": "R101", "building": "Academic Block",\n'
-        '    "specialisationCode": "TS",\n'
-        '    "specialisationName": "Theory & Systems"\n'
+        '    "specialisationCode": "TS, DS",\n'
+        '    "specialisationName": "Theory & Systems, Data Science"\n'
         '  }]\n'
         '}',
         s["code"],
@@ -662,7 +573,7 @@ def build():
     story.append(PageBreak())
 
     # ===== 6 BACKEND =====
-    story.append(banner("6. Backend design", w))
+    story.append(SectionHead("6. Backend design", w))
     story.append(Spacer(1, 3 * mm))
     story.append(Paragraph("6.1 Package structure", s["h2"]))
     story.append(Preformatted(
@@ -684,7 +595,7 @@ def build():
     for t in [
         "Resolve employeeId (own profile or path id with permission check).",
         "Load faculty_courses for that faculty → course IDs.",
-        "Load course_schedule rows; attach specialization via specialisation_course.",
+        "Load course_schedule rows; attach every mapped specialisation from specialisation_course.",
         "Sort by weekday then time; return FacultyTimetableResponse.",
     ]:
         story.append(Paragraph(f"• {t}", s["bullet"]))
@@ -704,7 +615,7 @@ def build():
 
     # ===== 7 FRONTEND =====
     story.append(Spacer(1, 3 * mm))
-    story.append(banner("7. Frontend design", w))
+    story.append(SectionHead("7. Frontend design", w))
     story.append(Spacer(1, 3 * mm))
     story.append(Paragraph(
         "Vite + React on port 5173. AuthContext loads /api/auth/me. TimetableGrid renders "
@@ -725,7 +636,7 @@ def build():
     story.append(PageBreak())
 
     # ===== 8 RBAC =====
-    story.append(banner("8. Authentication and RBAC", w))
+    story.append(SectionHead("8. Authentication and RBAC", w))
     story.append(Spacer(1, 3 * mm))
     story.append(Paragraph(
         "Google sign-in uses OIDC (openid, profile, email). CustomOidcUserService verifies "
@@ -757,7 +668,7 @@ def build():
     story.append(Paragraph("* Admin typically uses the faculty picker rather than /me.", s["cap"]))
 
     # ===== 9 EXCEPTIONS =====
-    story.append(banner("9. Exception handling", w))
+    story.append(SectionHead("9. Exception handling", w))
     story.append(Spacer(1, 3 * mm))
     story.append(Paragraph(
         "ApiExceptionHandler (@RestControllerAdvice) maps domain exceptions to ApiError JSON. "
@@ -779,7 +690,7 @@ def build():
 
     # ===== 10 DEMO =====
     story.append(Spacer(1, 3 * mm))
-    story.append(banner("10. Testing and demonstration", w))
+    story.append(SectionHead("10. Testing and demonstration", w))
     story.append(Spacer(1, 3 * mm))
     story.append(Paragraph("10.1 Normal flows", s["h2"]))
     story.append(Paragraph(
@@ -791,6 +702,13 @@ def build():
     story.append(Paragraph("10.2 Exception flows", s["h2"]))
     story.append(Paragraph(
         "Unauthenticated API → 401; USER calling another faculty id → 403; unknown id → 404.",
+        s["p"],
+    ))
+    story.append(Paragraph(
+        "Use two different Google accounts. Put the admin email in <b>ADMIN_EMAILS</b>. "
+        "The Normal User email must match a faculty row in <b>employees.email</b> "
+        "(update SeedData or the database before the demo). A USER whose email is not linked "
+        "to a faculty profile receives HTTP 403 rather than another faculty's timetable.",
         s["p"],
     ))
     story.append(Paragraph("10.3 Run instructions", s["h2"]))
@@ -805,26 +723,25 @@ def build():
         "# GCP redirect: http://localhost:5173/login/oauth2/code/google",
         s["code"],
     ))
-    story.append(Paragraph("10.4 Where to change for a new feature (viva)", s["h2"]))
-    for t in [
-        "New API field → entity + DTO + service mapping",
-        "New endpoint → controller method + service",
-        "New business rule → service (+ exception)",
-        "New auth rule → SecurityConfig / @PreAuthorize",
-        "New UI screen → pages/ + App.jsx route + api/client.js helper",
-    ]:
-        story.append(Paragraph(f"• {t}", s["bullet"]))
-
-    story.append(PageBreak())
+    change_points = [
+        Paragraph("10.4 Where to change for a new feature (viva)", s["h2"]),
+        Paragraph("• New API field → entity + DTO + service mapping", s["bullet"]),
+        Paragraph("• New endpoint → controller method + service", s["bullet"]),
+        Paragraph("• New business rule → service (+ exception)", s["bullet"]),
+        Paragraph("• New auth rule → SecurityConfig / @PreAuthorize", s["bullet"]),
+        Paragraph("• New UI screen → pages/ + App.jsx route + api/client.js helper", s["bullet"]),
+    ]
+    story.append(KeepTogether(change_points))
 
     # ===== 11 CONCLUSION =====
-    story.append(banner("11. Conclusion and references", w))
+    story.append(SectionHead("11. Conclusion and references", w))
     story.append(Spacer(1, 3 * mm))
     story.append(Paragraph(
         "The project delivers Use Case 3.4 with a layered Spring Boot backend, React frontend, "
         "Google OAuth/OIDC RBAC (Admin and Normal User), and a complete database design "
-        "(conceptual schema with attributes, OR mapping, and create/alter/insert scripts) "
-        "aligned to the Academic ERP ERD subset. REST APIs for authentication, timetable, and "
+        "(UML class diagram, OR mapping, logical schema, and create/alter/insert scripts) "
+        "aligned to the Academic ERP ERD subset. The class diagram, OR mapping, and SQL scripts "
+        "are included in this same report. REST APIs for authentication, timetable, and "
         "enrollment listing are documented with sample JSON suitable for demonstration and viva.",
         s["p"],
     ))
@@ -839,7 +756,17 @@ def build():
     ]:
         story.append(Paragraph(f"• {t}", s["bullet"]))
 
-    doc.build(story, onFirstPage=footer, onLaterPages=footer)
+    story.append(PageBreak())
+    story.append(SectionHead("Appendix A. Database scripts", w))
+    story.append(Spacer(1, 3 * mm))
+    story.append(Paragraph(
+        "These scripts are the implementation design for Deliverable #2. The same files are "
+        "stored in the repository under <b>database/</b>.",
+        s["p"],
+    ))
+    story.extend(sql_appendix_story(db_s))
+
+    doc.multiBuild(story, onFirstPage=footer, onLaterPages=footer)
     print(f"Wrote {OUT}")
 
 
