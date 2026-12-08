@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from PIL import Image as PILImage
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
 from reportlab.lib.pagesizes import A4
@@ -16,7 +17,6 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import (
     Flowable,
-    Image,
     KeepTogether,
     PageBreak,
     Paragraph,
@@ -178,36 +178,117 @@ def meta_table(width):
     return t
 
 
-def shot(name, width):
+class FixedAspectImage(Flowable):
+    """Draw a PNG at true aspect ratio, centered in the content width."""
+
+    def __init__(self, path, frame_width, max_height=None):
+        super().__init__()
+        self.path = str(path)
+        with PILImage.open(path) as im:
+            pw, ph = im.size
+        if pw <= 0 or ph <= 0:
+            raise ValueError(f"Bad image size for {path}")
+        aspect = ph / float(pw)
+        draw_w = float(frame_width)
+        draw_h = draw_w * aspect
+        if max_height is not None and draw_h > max_height:
+            draw_h = float(max_height)
+            draw_w = draw_h / aspect
+        self._frame_w = float(frame_width)
+        self._draw_w = draw_w
+        self._draw_h = draw_h
+        # Occupy full frame width so layout stays centered; paint image inset.
+        self.width = self._frame_w
+        self.height = self._draw_h
+
+    def wrap(self, availWidth, availHeight):
+        return self._frame_w, self._draw_h
+
+    def draw(self):
+        x = (self._frame_w - self._draw_w) / 2
+        # Do NOT use preserveAspectRatio with a mismatched box — draw exact size.
+        self.canv.drawImage(
+            self.path,
+            x,
+            0,
+            width=self._draw_w,
+            height=self._draw_h,
+            preserveAspectRatio=False,
+            mask="auto",
+        )
+
+
+class TwoShotRow(Flowable):
+    """Side-by-side screenshots drawn manually so cells cannot distort them."""
+
+    def __init__(self, left_path, right_path, width, gap=4 * mm, max_height=62 * mm):
+        super().__init__()
+        self.left_path = str(left_path)
+        self.right_path = str(right_path)
+        self.width = width
+        self.gap = gap
+        half = (width - gap) / 2
+        with PILImage.open(left_path) as im:
+            la = im.size[1] / float(im.size[0])
+        with PILImage.open(right_path) as im:
+            ra = im.size[1] / float(im.size[0])
+        lh = half * la
+        rh = half * ra
+        scale = 1.0
+        tallest = max(lh, rh)
+        if tallest > max_height:
+            scale = max_height / tallest
+        self.half = half * scale
+        self.lh = lh * scale
+        self.rh = rh * scale
+        self.height = max(self.lh, self.rh)
+
+    def wrap(self, availWidth, availHeight):
+        return self.width, self.height
+
+    def draw(self):
+        y_left = (self.height - self.lh) / 2
+        y_right = (self.height - self.rh) / 2
+        self.canv.drawImage(
+            self.left_path, 0, y_left, width=self.half, height=self.lh,
+            preserveAspectRatio=False, mask="auto",
+        )
+        self.canv.drawImage(
+            self.right_path, self.half + self.gap, y_right, width=self.half, height=self.rh,
+            preserveAspectRatio=False, mask="auto",
+        )
+
+
+def shot(name, frame_width, max_height=85 * mm):
     path = PREVIEW / name
     if not path.exists():
         raise FileNotFoundError(f"Missing screenshot: {path}. Run generate_screenshots.py first.")
-    # Keep aspect; cap height so pages stay compact.
-    img = Image(str(path))
-    img.drawWidth = width
-    img.drawHeight = width * img.imageHeight / img.imageWidth
-    max_h = 78 * mm
-    if img.drawHeight > max_h:
-        scale = max_h / img.drawHeight
-        img.drawWidth *= scale
-        img.drawHeight *= scale
-    return img
+    return FixedAspectImage(path, frame_width, max_height=max_height)
 
 
-def two_shots(left, right, width, s, cap_left, cap_right):
+def figure_block(name, caption, s, max_width, max_height=85 * mm):
+    return KeepTogether([
+        shot(name, max_width, max_height=max_height),
+        Paragraph(caption, s["cap"]),
+        Spacer(1, 2 * mm),
+    ])
+
+
+def two_shots(left, right, width, s, cap_left, cap_right, max_height=58 * mm):
+    row = TwoShotRow(PREVIEW / left, PREVIEW / right, width, max_height=max_height)
     half = (width - 4 * mm) / 2
-    a = shot(left, half)
-    b = shot(right, half)
-    t = Table([[a, b], [Paragraph(cap_left, s["cap"]), Paragraph(cap_right, s["cap"])]],
-              colWidths=[half + 2 * mm, half + 2 * mm])
-    t.setStyle(TableStyle([
+    caps = Table(
+        [[Paragraph(cap_left, s["cap"]), Paragraph(cap_right, s["cap"])]],
+        colWidths=[half + 2 * mm, half + 2 * mm],
+    )
+    caps.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("LEFTPADDING", (0, 0), (-1, -1), 1),
         ("RIGHTPADDING", (0, 0), (-1, -1), 1),
         ("TOPPADDING", (0, 0), (-1, -1), 1),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
     ]))
-    return t
+    return KeepTogether([row, caps, Spacer(1, 2 * mm)])
 
 
 def footer(canvas, doc):
@@ -452,30 +533,39 @@ def build():
         "Google accounts; unauthorized accounts see a clear login error.",
         s["p"],
     ))
-    story.append(two_shots(
+    # One screenshot per row (or fixed-aspect pair) — never stretch via table cells.
+    story.append(figure_block(
         "login.png",
-        "login_unauthorized.png",
-        w,
-        s,
         "Figure 4. Login page with Admin/Faculty account guidance.",
-        "Figure 5. Unauthorized Google / student account rejected at login.",
+        s, w, max_height=72 * mm,
     ))
-    story.append(two_shots(
-        "admin_timetable.png",
-        "faculty_timetable.png",
-        w,
-        s,
-        "Figure 6. Admin view: faculty picker and timetable with specialisation + room.",
-        "Figure 7. Faculty (Normal User): own timetable only, no faculty picker.",
+    story.append(figure_block(
+        "login_unauthorized.png",
+        "Figure 5. Unauthorized Google / student account rejected at login.",
+        s, w, max_height=72 * mm,
     ))
 
     story.append(PageBreak())
     story.append(SectionHead("4. Working application and API screenshots (continued)", w))
     story.append(Spacer(1, 2 * mm))
-    story.append(shot("students_roster.png", w * 0.92))
-    story.append(Paragraph(
+    story.append(figure_block(
+        "admin_timetable.png",
+        "Figure 6. Admin view: faculty picker and timetable with specialisation + room.",
+        s, w, max_height=78 * mm,
+    ))
+    story.append(figure_block(
+        "faculty_timetable.png",
+        "Figure 7. Faculty (Normal User): own timetable only, no faculty picker.",
+        s, w, max_height=78 * mm,
+    ))
+
+    story.append(PageBreak())
+    story.append(SectionHead("4. Working application and API screenshots (continued)", w))
+    story.append(Spacer(1, 2 * mm))
+    story.append(figure_block(
+        "students_roster.png",
         "Figure 8. Selecting a course opens the enrolled students list (roll, name, email, CGPA).",
-        s["cap"],
+        s, w, max_height=78 * mm,
     ))
     story.append(two_shots(
         "api_timetable_ok.png",
@@ -484,11 +574,12 @@ def build():
         s,
         "Figure 9. API success: GET /api/faculty/me/timetable (200).",
         "Figure 10. API exception: faculty accessing another id (403).",
+        max_height=55 * mm,
     ))
-    story.append(shot("api_unauthorized.png", w * 0.72))
-    story.append(Paragraph(
+    story.append(figure_block(
+        "api_unauthorized.png",
         "Figure 11. Unauthenticated API call returns 401 Authentication required.",
-        s["cap"],
+        s, w * 0.85, max_height=48 * mm,
     ))
 
     story.append(PageBreak())
