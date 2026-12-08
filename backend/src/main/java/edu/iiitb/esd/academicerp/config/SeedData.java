@@ -53,7 +53,7 @@ public class SeedData implements CommandLineRunner {
 
         // Real Google accounts used for demo OAuth (Admin + Normal User faculty).
         Employee priya = employee("Priya", "Sharma", "krishnabhdas6@gmail.com", "Assistant Professor", cse);
-        Employee arjun = employee("Arjun", "Mehta", "faculty2@example.com", "Associate Professor", cse);
+        Employee arjun = employee("Arjun", "Mehta", "jalehump56@gmail.com", "Associate Professor", cse);
         Employee adminEmp = employee("Admin", "User", "krishnabhdas3@gmail.com", "ERP Admin", adminDept);
 
         Specialisation ts = spec("TS", "Theory & Systems", "Core systems track", 2024, 20);
@@ -97,7 +97,7 @@ public class SeedData implements CommandLineRunner {
 
         appUser("krishnabhdas3@gmail.com", Role.ADMIN, "Admin User", adminEmp);
         appUser("krishnabhdas6@gmail.com", Role.USER, "Priya Sharma", priya);
-        appUser("faculty2@example.com", Role.USER, "Arjun Mehta", arjun);
+        appUser("jalehump56@gmail.com", Role.USER, "Arjun Mehta", arjun);
     }
 
     private Department dept(String name, int capacity) {

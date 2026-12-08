@@ -96,7 +96,7 @@ def login_screen(error=False):
     if error:
         rounded(d, (340, y, 760, y + 78), 10, DANGER_BG, DANGER)
         d.text((355, y + 12), "This Google account is not authorized.", fill=DANGER, font=font(14, True))
-        d.text((355, y + 36), "Use Admin (krishnabhdas3) or Faculty (krishnabhdas6).", fill=DANGER, font=font(13))
+        d.text((355, y + 36), "Use Admin (krishnabhdas3) or Faculty emails.", fill=DANGER, font=font(13))
         y += 96
 
     rounded(d, (340, y, 760, y + 52), 12, ACCENT)
@@ -104,7 +104,7 @@ def login_screen(error=False):
     y += 72
 
     d.text((340, y), "Admin — krishnabhdas3@gmail.com (view any faculty)", fill=MUTED, font=font(13))
-    d.text((340, y + 24), "Faculty — krishnabhdas6@gmail.com (own timetable only)", fill=MUTED, font=font(13))
+    d.text((340, y + 24), "Faculty — krishnabhdas6 / jalehump56 (own timetable only)", fill=MUTED, font=font(13))
     d.text((340, y + 48), "Other Google accounts, including student emails, are rejected.", fill=MUTED, font=font(13))
 
     save(img, "login_unauthorized.png" if error else "login.png")

@@ -18,13 +18,13 @@ database/    create / alter / insert SQL scripts
 | Role  | Who                                      | What they can do                                         |
 |-------|------------------------------------------|----------------------------------------------------------|
 | ADMIN | `krishnabhdas3@gmail.com` (`ADMIN_EMAILS`) | Pick any faculty, view their timetable and course roster |
-| USER  | `krishnabhdas6@gmail.com` (seeded faculty) | View own timetable and enrolled students of own courses  |
+| USER  | `krishnabhdas6@gmail.com` / `jalehump56@gmail.com` | View own timetable and enrolled students of own courses  |
 
 Demo accounts (must be Google Test users on the OAuth consent screen):
 
 - `krishnabhdas3@gmail.com` — Admin
 - `krishnabhdas6@gmail.com` — Faculty (Priya Sharma)
-- `faculty2@example.com` — second faculty for Admin picker demos (no Google login)
+- `jalehump56@gmail.com` — Faculty (Arjun Mehta)
 
 Any other Google account (for example a student email) is rejected at OAuth login.
 

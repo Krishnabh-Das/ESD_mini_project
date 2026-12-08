@@ -24,7 +24,8 @@ This mini-project implements that use case as a full-stack Academic ERP slice wi
 | Email | Role | Capabilities |
 |-------|------|--------------|
 | `krishnabhdas3@gmail.com` | ADMIN | Faculty picker, any timetable, any course roster |
-| `krishnabhdas6@gmail.com` | USER (faculty) | Own timetable and students of own courses only |
+| `krishnabhdas6@gmail.com` | USER (faculty) | Priya Sharma — own timetable and own course students |
+| `jalehump56@gmail.com` | USER (faculty) | Arjun Mehta — own timetable and own course students |
 
 Any other Google account (including a student email) is rejected at OAuth login.
 

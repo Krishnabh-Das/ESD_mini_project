@@ -7,7 +7,7 @@ export default function LoginPage() {
   let errorMessage = null
   if (oauthError === 'unauthorized') {
     errorMessage =
-      'This Google account is not authorized. Use the Admin email (krishnabhdas3@gmail.com) or the faculty email (krishnabhdas6@gmail.com). Student or other accounts are blocked at login.'
+      'This Google account is not authorized. Use Admin (krishnabhdas3@gmail.com) or a faculty account (krishnabhdas6@gmail.com / jalehump56@gmail.com). Student or other accounts are blocked at login.'
   } else if (oauthError) {
     errorMessage =
       'Google sign-in failed. Check OAuth credentials, redirect URI, and that your email is a Test user on the consent screen.'
@@ -43,8 +43,8 @@ export default function LoginPage() {
             <strong>Admin</strong> — <code>krishnabhdas3@gmail.com</code> (view any faculty)
           </p>
           <p>
-            <strong>Faculty (Normal User)</strong> — <code>krishnabhdas6@gmail.com</code> (own
-            timetable only)
+            <strong>Faculty (Normal User)</strong> — <code>krishnabhdas6@gmail.com</code> (Priya)
+            or <code>jalehump56@gmail.com</code> (Arjun); own timetable only
           </p>
           <p>Other Google accounts, including student emails, are rejected at login.</p>
         </div>

@@ -279,14 +279,15 @@ def build():
         ["Email", "Role", "Capabilities"],
         [
             ["krishnabhdas3@gmail.com", "ADMIN", "Pick any faculty; view any timetable and roster"],
-            ["krishnabhdas6@gmail.com", "USER (faculty)", "Own timetable; students of own courses only"],
+            ["krishnabhdas6@gmail.com", "USER (faculty)", "Priya Sharma — own timetable / own courses"],
+            ["jalehump56@gmail.com", "USER (faculty)", "Arjun Mehta — own timetable / own courses"],
         ],
         [58 * mm, 32 * mm, w - 90 * mm],
         s,
     ))
     story.append(Paragraph(
-        "A second seeded faculty (<b>Arjun Mehta</b>, non-login email) exists so Admin can demonstrate "
-        "viewing another timetable. Student or unknown Google accounts are rejected at login.",
+        "Admin can pick either faculty in the dropdown to demo viewing another timetable. "
+        "Student or unknown Google accounts are rejected at login.",
         s["p"],
     ))
     story.append(Paragraph("Features and modules implemented", s["h2"]))
@@ -362,7 +363,7 @@ def build():
     for t in [
         "Require a verified email from Google",
         "If email is listed in ADMIN_EMAILS (krishnabhdas3@gmail.com) → role ADMIN",
-        "Else if email matches a seeded employees.email (krishnabhdas6@gmail.com) → role USER linked to that faculty",
+        "Else if email matches a seeded employees.email (krishnabhdas6@gmail.com or jalehump56@gmail.com) → role USER linked to that faculty",
         "Else reject with OAuth error unauthorized_user (student / unknown account cannot enter as Admin or Faculty)",
         "On success, upsert app_users and redirect to the React app; on unauthorized failure, redirect to /login?error=unauthorized",
     ]:
@@ -499,8 +500,8 @@ def build():
     story.append(Paragraph(
         "<b>Admin happy path:</b> sign in as krishnabhdas3@gmail.com → choose faculty → timetable "
         "shows specialisation and room → click a course → enrolled students.<br/>"
-        "<b>Faculty happy path:</b> sign in as krishnabhdas6@gmail.com → own timetable only → "
-        "click a taught course → roster.<br/>"
+        "<b>Faculty happy path:</b> sign in as krishnabhdas6@gmail.com or jalehump56@gmail.com → "
+        "own timetable only → click a taught course → roster.<br/>"
         "<b>Exception path:</b> unauthorized Google/student login blocked; unauthenticated API → 401; "
         "faculty calling another employee id or non-taught course → 403; unknown ids → 404; "
         "invalid ids → 400.",

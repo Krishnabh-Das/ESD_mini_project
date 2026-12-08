@@ -7,7 +7,7 @@ INSERT INTO departments (name, capacity) VALUES
 
 INSERT INTO employees (first_name, last_name, email, title, department_id) VALUES
 ('Priya', 'Sharma', 'krishnabhdas6@gmail.com', 'Assistant Professor', 1),
-('Arjun', 'Mehta',  'faculty2@example.com',    'Associate Professor', 1),
+('Arjun', 'Mehta',  'jalehump56@gmail.com',    'Associate Professor', 1),
 ('Admin', 'User',   'krishnabhdas3@gmail.com', 'ERP Admin',           2);
 
 INSERT INTO specialisation (code, name, description, academic_year, credits_required) VALUES
@@ -54,4 +54,4 @@ INSERT INTO student_courses (student_id, course_id, comments) VALUES
 INSERT INTO app_users (email, role, display_name, employee_id) VALUES
 ('krishnabhdas3@gmail.com', 'ADMIN', 'Admin User',   3),
 ('krishnabhdas6@gmail.com', 'USER',  'Priya Sharma', 1),
-('faculty2@example.com',    'USER',  'Arjun Mehta',  2);
+('jalehump56@gmail.com',    'USER',  'Arjun Mehta',  2);
