@@ -27,4 +27,8 @@ frontend/.vite/
 # Misc
 *.tmp
 *.bak
-docs/
+
+# Report build artifacts / preview caches (keep source + final PDF tracked)
+docs/_preview/
+docs/__pycache__/
+docs/*.pyc
