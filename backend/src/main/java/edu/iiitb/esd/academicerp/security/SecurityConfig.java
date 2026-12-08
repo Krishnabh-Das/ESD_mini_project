@@ -49,7 +49,20 @@ public class SecurityConfig {
                         // Google uses OIDC (openid scope) — must use oidcUserService, not userService
                         .userInfoEndpoint(userInfo -> userInfo.oidcUserService(customOidcUserService))
                         .defaultSuccessUrl(frontendUrl + "/", true)
-                        .failureUrl(frontendUrl + "/login?error=oauth")
+                        .failureHandler((request, response, exception) -> {
+                            String code = "oauth";
+                            Throwable cause = exception;
+                            while (cause != null) {
+                                if (cause instanceof org.springframework.security.oauth2.core.OAuth2AuthenticationException oauthEx
+                                        && oauthEx.getError() != null
+                                        && "unauthorized_user".equals(oauthEx.getError().getErrorCode())) {
+                                    code = "unauthorized";
+                                    break;
+                                }
+                                cause = cause.getCause();
+                            }
+                            response.sendRedirect(frontendUrl + "/login?error=" + code);
+                        })
                 )
                 .logout(logout -> logout
                         .logoutUrl("/logout")

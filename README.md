@@ -15,16 +15,18 @@ database/    create / alter / insert SQL scripts
 
 ## Roles
 
-| Role  | Who                         | What they can do                                         |
-|-------|-----------------------------|----------------------------------------------------------|
-| ADMIN | Email listed in ADMIN_EMAILS| Pick any faculty, view their timetable and course roster |
-| USER  | Faculty Google email        | View own timetable and enrolled students of own courses  |
+| Role  | Who                                      | What they can do                                         |
+|-------|------------------------------------------|----------------------------------------------------------|
+| ADMIN | `krishnabhdas3@gmail.com` (`ADMIN_EMAILS`) | Pick any faculty, view their timetable and course roster |
+| USER  | `krishnabhdas6@gmail.com` (seeded faculty) | View own timetable and enrolled students of own courses  |
 
-Seeded faculty emails (change SeedData / `.env` to your real Google accounts):
+Demo accounts (must be Google Test users on the OAuth consent screen):
 
-- `faculty1@example.com` — Priya Sharma
-- `faculty2@example.com` — Arjun Mehta
-- `admin@example.com` — sample admin employee (use a real Google email in `ADMIN_EMAILS`)
+- `krishnabhdas3@gmail.com` — Admin
+- `krishnabhdas6@gmail.com` — Faculty (Priya Sharma)
+- `faculty2@example.com` — second faculty for Admin picker demos (no Google login)
+
+Any other Google account (for example a student email) is rejected at OAuth login.
 
 ## Setup
 
@@ -38,10 +40,10 @@ Seeded faculty emails (change SeedData / `.env` to your real Google accounts):
 GOOGLE_CLIENT_ID=...
 GOOGLE_CLIENT_SECRET=...
 GOOGLE_REDIRECT_URI=http://localhost:5173/login/oauth2/code/google
-ADMIN_EMAILS=your-admin@gmail.com
+ADMIN_EMAILS=krishnabhdas3@gmail.com
 ```
 
-Update `SeedData` faculty emails (or DB) so Normal User Google accounts match employee emails.
+If you change seed emails, wipe the local H2 store (`backend/data/`) so `SeedData` reloads.
 
 ### 2. Backend
 

@@ -51,9 +51,10 @@ public class SeedData implements CommandLineRunner {
         Department cse = dept("Computer Science", 40);
         Department adminDept = dept("Administration", 10);
 
-        Employee priya = employee("Priya", "Sharma", "faculty1@example.com", "Assistant Professor", cse);
+        // Real Google accounts used for demo OAuth (Admin + Normal User faculty).
+        Employee priya = employee("Priya", "Sharma", "krishnabhdas6@gmail.com", "Assistant Professor", cse);
         Employee arjun = employee("Arjun", "Mehta", "faculty2@example.com", "Associate Professor", cse);
-        Employee adminEmp = employee("Admin", "User", "admin@example.com", "ERP Admin", adminDept);
+        Employee adminEmp = employee("Admin", "User", "krishnabhdas3@gmail.com", "ERP Admin", adminDept);
 
         Specialisation ts = spec("TS", "Theory & Systems", "Core systems track", 2024, 20);
         Specialisation ds = spec("DS", "Data Science", "ML and data track", 2024, 20);
@@ -94,8 +95,8 @@ public class SeedData implements CommandLineRunner {
         enroll(s2, c3); enroll(s3, c3); enroll(s4, c3); enroll(s5, c3);
         enroll(s1, c4); enroll(s2, c4); enroll(s5, c4);
 
-        appUser("admin@example.com", Role.ADMIN, "Admin User", adminEmp);
-        appUser("faculty1@example.com", Role.USER, "Priya Sharma", priya);
+        appUser("krishnabhdas3@gmail.com", Role.ADMIN, "Admin User", adminEmp);
+        appUser("krishnabhdas6@gmail.com", Role.USER, "Priya Sharma", priya);
         appUser("faculty2@example.com", Role.USER, "Arjun Mehta", arjun);
     }
 

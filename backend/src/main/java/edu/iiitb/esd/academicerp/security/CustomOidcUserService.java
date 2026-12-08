@@ -7,6 +7,7 @@ import edu.iiitb.esd.academicerp.repository.AppUserRepository;
 import edu.iiitb.esd.academicerp.repository.EmployeeRepository;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
@@ -71,21 +72,24 @@ public class CustomOidcUserService extends OidcUserService {
         }
 
         Set<String> adminEmails = parseAdminEmails();
+        boolean isAdmin = adminEmails.contains(normalized);
+        Optional<Employee> employee = employeeRepository.findByEmailIgnoreCase(normalized);
+
+        // Only ADMIN_EMAILS or seeded faculty employees may enter the app.
+        // Student / unknown Google accounts are rejected at login (not later as 403).
+        if (!isAdmin && employee.isEmpty()) {
+            throw new OAuth2AuthenticationException(
+                    new OAuth2Error("unauthorized_user"),
+                    "This Google account is not authorized for Academic ERP. "
+                            + "Use the Admin or faculty account configured for this project."
+            );
+        }
 
         AppUser user = appUserRepository.findByEmailIgnoreCase(normalized).orElseGet(AppUser::new);
         user.setEmail(normalized);
         user.setDisplayName(name);
-
-        if (adminEmails.contains(normalized)) {
-            user.setRole(Role.ADMIN);
-        } else {
-            user.setRole(Role.USER);
-            user.setEmployee(employeeRepository.findByEmailIgnoreCase(normalized).orElse(null));
-        }
-
-        if (user.getEmployee() == null) {
-            employeeRepository.findByEmailIgnoreCase(normalized).ifPresent(user::setEmployee);
-        }
+        user.setRole(isAdmin ? Role.ADMIN : Role.USER);
+        employee.ifPresent(user::setEmployee);
 
         AppUser saved = appUserRepository.save(user);
         Long employeeId = saved.getEmployee() != null ? saved.getEmployee().getEmployeeId() : null;

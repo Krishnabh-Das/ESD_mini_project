@@ -4,6 +4,15 @@ export default function LoginPage() {
   const [params] = useSearchParams()
   const oauthError = params.get('error')
 
+  let errorMessage = null
+  if (oauthError === 'unauthorized') {
+    errorMessage =
+      'This Google account is not authorized. Use the Admin email (krishnabhdas3@gmail.com) or the faculty email (krishnabhdas6@gmail.com). Student or other accounts are blocked at login.'
+  } else if (oauthError) {
+    errorMessage =
+      'Google sign-in failed. Check OAuth credentials, redirect URI, and that your email is a Test user on the consent screen.'
+  }
+
   return (
     <div className="login-page">
       <section className="login-card">
@@ -19,10 +28,9 @@ export default function LoginPage() {
           and enrolled students for each course.
         </p>
 
-        {oauthError && (
+        {errorMessage && (
           <div className="alert alert-error" role="alert">
-            Google sign-in failed ({oauthError}). Check OAuth credentials, redirect URI,
-            and that your email is a Test user on the consent screen.
+            {errorMessage}
           </div>
         )}
 
@@ -32,11 +40,13 @@ export default function LoginPage() {
 
         <div className="login-help">
           <p>
-            <strong>Admin</strong> — email listed in <code>ADMIN_EMAILS</code> (view any faculty)
+            <strong>Admin</strong> — <code>krishnabhdas3@gmail.com</code> (view any faculty)
           </p>
           <p>
-            <strong>Faculty (Normal User)</strong> — Google email must match a seeded employee
+            <strong>Faculty (Normal User)</strong> — <code>krishnabhdas6@gmail.com</code> (own
+            timetable only)
           </p>
+          <p>Other Google accounts, including student emails, are rejected at login.</p>
         </div>
       </section>
     </div>
